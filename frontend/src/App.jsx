@@ -13,10 +13,58 @@ import {
   Settings,
   Plus
 } from 'lucide-react';
+import Auth from './components/Auth';
+import CustomerMarketplace from './components/CustomerMarketplace';
 
 function App() {
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem('fleetUser');
+    return saved ? JSON.parse(saved) : null;
+  });
+  
   const [activeTab, setActiveTab] = useState('fleet');
   
+  const [currentView, setCurrentView] = useState(() => {
+    const saved = localStorage.getItem('fleetUser');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return parsed.role === 'customer' ? 'customer' : 'admin';
+    }
+    return 'admin';
+  });
+  
+  // Modal visibility toggle
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  
+  // Triggered when a new car is added to force a refresh of the FleetInventoryView
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  const handleLogout = () => {
+    localStorage.removeItem('fleetUser');
+    setUser(null);
+    setCurrentView('admin');
+  };
+
+  if (!user) {
+    return <Auth onLoginSuccess={(userData) => {
+      localStorage.setItem('fleetUser', JSON.stringify(userData));
+      setUser(userData);
+      if (userData.role === 'customer') {
+        setCurrentView('customer');
+      } else {
+        setCurrentView('admin');
+      }
+    }} />;
+  }
+
+  // If it's an actual customer visiting, render the storefront fullscreen
+  // without the admin dashboard wrapper.
+  if (user.role === 'customer') {
+    return <CustomerMarketplace user={user} onLogout={handleLogout} />;
+  }
+  
+  // Otherwise, render the Admin Dashboard
+  // (Admins can still use the sidebar switcher to preview the customer view inside the dashboard)
   return (
     <div className="flex h-screen bg-[#0f1115] text-white font-sans overflow-hidden">
       {/* Sidebar Navigation */}
@@ -35,70 +83,85 @@ function App() {
         {/* Navigation Links */}
         <nav className="flex-1 px-4 space-y-2 overflow-y-auto mt-4">
           <button 
-            onClick={() => setActiveTab('dashboard')}
+            onClick={() => { setActiveTab('dashboard'); setCurrentView('admin'); }}
             className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all ${
-              activeTab === 'dashboard' 
+              activeTab === 'dashboard' && currentView === 'admin'
                 ? 'bg-[#1e293b] text-white border-l-2 border-[#a5f3fc] font-semibold bg-gradient-to-r from-[#1e293b] to-[#151921] shadow-md' 
                 : 'text-gray-400 hover:bg-[#1e293b]/50 hover:text-white font-medium'
             }`}
           >
-            <LayoutDashboard size={20} className={activeTab === 'dashboard' ? 'text-[#a5f3fc]' : ''} />
+            <LayoutDashboard size={20} className={activeTab === 'dashboard' && currentView === 'admin' ? 'text-[#a5f3fc]' : ''} />
             <span>Dashboard</span>
           </button>
           
           <button 
-            onClick={() => setActiveTab('fleet')}
+            onClick={() => { setActiveTab('fleet'); setCurrentView('admin'); }}
             className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all ${
-              activeTab === 'fleet' 
+              activeTab === 'fleet' && currentView === 'admin'
                 ? 'bg-[#1e293b] text-white border-l-2 border-[#a5f3fc] font-semibold bg-gradient-to-r from-[#1e293b] to-[#151921] shadow-md' 
                 : 'text-gray-400 hover:bg-[#1e293b]/50 hover:text-white font-medium'
             }`}
           >
-            <CarFront size={20} className={activeTab === 'fleet' ? 'text-[#a5f3fc]' : ''} />
+            <CarFront size={20} className={activeTab === 'fleet' && currentView === 'admin' ? 'text-[#a5f3fc]' : ''} />
             <span>Fleet</span>
           </button>
           
           <button 
-            onClick={() => setActiveTab('bookings')}
+            onClick={() => { setActiveTab('bookings'); setCurrentView('admin'); }}
             className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all ${
-              activeTab === 'bookings' 
+              activeTab === 'bookings' && currentView === 'admin'
                 ? 'bg-[#1e293b] text-white border-l-2 border-[#a5f3fc] font-semibold bg-gradient-to-r from-[#1e293b] to-[#151921] shadow-md' 
                 : 'text-gray-400 hover:bg-[#1e293b]/50 hover:text-white font-medium'
             }`}
           >
-            <CalendarDays size={20} className={activeTab === 'bookings' ? 'text-[#a5f3fc]' : ''} />
+            <CalendarDays size={20} className={activeTab === 'bookings' && currentView === 'admin' ? 'text-[#a5f3fc]' : ''} />
             <span>Bookings</span>
           </button>
           
           <button 
-            onClick={() => setActiveTab('customers')}
+            onClick={() => { setActiveTab('customers'); setCurrentView('admin'); }}
             className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all ${
-              activeTab === 'customers' 
+              activeTab === 'customers' && currentView === 'admin'
                 ? 'bg-[#1e293b] text-white border-l-2 border-[#a5f3fc] font-semibold bg-gradient-to-r from-[#1e293b] to-[#151921] shadow-md' 
                 : 'text-gray-400 hover:bg-[#1e293b]/50 hover:text-white font-medium'
             }`}
           >
-            <Users size={20} className={activeTab === 'customers' ? 'text-[#a5f3fc]' : ''} />
+            <Users size={20} className={activeTab === 'customers' && currentView === 'admin' ? 'text-[#a5f3fc]' : ''} />
             <span>Customers</span>
           </button>
 
           <button 
-            onClick={() => setActiveTab('analytics')}
+            onClick={() => { setActiveTab('analytics'); setCurrentView('admin'); }}
             className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all mt-6 ${
-               activeTab === 'analytics' 
+               activeTab === 'analytics' && currentView === 'admin'
                  ? 'bg-[#1e293b] text-white border-l-2 border-[#a5f3fc] font-semibold bg-gradient-to-r from-[#1e293b] to-[#151921] shadow-md' 
                  : 'text-gray-400 hover:bg-[#1e293b]/50 hover:text-white font-medium'
              }`}
            >
-            <BarChart3 size={20} className={activeTab === 'analytics' ? 'text-[#a5f3fc]' : ''} />
+            <BarChart3 size={20} className={activeTab === 'analytics' && currentView === 'admin' ? 'text-[#a5f3fc]' : ''} />
             <span>Analytics</span>
+          </button>
+
+          <button 
+            onClick={() => setCurrentView('customer')}
+            className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all mt-6 ${
+               currentView === 'customer' 
+                 ? 'bg-[#1e293b] text-white border-l-2 border-[#a5f3fc] font-semibold bg-gradient-to-r from-[#1e293b] to-[#151921] shadow-md' 
+                 : 'text-gray-400 hover:bg-[#1e293b]/50 hover:text-white font-medium'
+             }`}
+           >
+            <span className="text-xl">🛒</span>
+            <span>Customer Storefront</span>
           </button>
         </nav>
         
         {/* Bottom Actions */}
         <div className="p-6 pt-4 border-t border-[#1f2937] flex flex-col space-y-4">
            {activeTab === 'fleet' && (
-              <button className="w-full py-3 mb-4 bg-[#a5f3fc] hover:bg-cyan-200 text-[#0f172a] font-bold rounded-lg shadow-[0_0_15px_rgba(34,211,238,0.2)] transition text-sm flex items-center justify-center">
+              <button 
+                onClick={() => setIsModalOpen(true)}
+                className="w-full py-3 mb-4 bg-[#a5f3fc] hover:bg-cyan-200 text-[#0f172a] font-bold rounded-lg shadow-[0_0_15px_rgba(34,211,238,0.2)] transition text-sm flex items-center justify-center"
+              >
                  <Plus size={16} className="mr-2" /> Add New Vehicle
               </button>
            )}
@@ -106,7 +169,10 @@ function App() {
             <LifeBuoy size={18} />
             <span>Support</span>
           </button>
-          <button className="flex items-center space-x-3 text-gray-400 hover:text-white font-medium transition-colors text-sm">
+          <button 
+            onClick={handleLogout}
+            className="flex items-center space-x-3 text-gray-400 hover:text-red-400 font-medium transition-colors text-sm"
+          >
             <LogOut size={18} />
             <span>Logout</span>
           </button>
@@ -145,12 +211,14 @@ function App() {
              <div className="h-9 border-l border-[#2d3748] mx-2"></div>
              <div className="flex items-center space-x-3 cursor-pointer">
                <div className="hidden md:block text-right">
-                  <p className="text-sm font-bold text-gray-200">Alex Mercer</p>
-                  <p className="text-[10px] text-gray-500 font-medium">Admin Access</p>
+                  <p className="text-sm font-bold text-gray-200">{user.full_name}</p>
+                  <p className="text-[10px] text-gray-500 font-medium uppercase">{user.role}</p>
                </div>
                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-500 p-0.5 shadow-lg">
                   <div className="w-full h-full bg-[#151921] rounded-full flex items-center justify-center border-2 border-[#151921]">
-                     <span className="text-white text-xs font-bold">AM</span>
+                     <span className="text-white text-xs font-bold">
+                       {user.full_name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0,2)}
+                     </span>
                   </div>
                </div>
              </div>
@@ -159,26 +227,130 @@ function App() {
 
         {/* Dynamic Content Body based on Active Tab */}
         <div className="flex-1 overflow-y-auto p-8 bg-[#0a0c10]">
-           {activeTab === 'fleet' && <FleetInventoryView />}
-           {activeTab === 'dashboard' && <DashboardView />}
-           {activeTab === 'bookings' && <BookingsView />}
-           {['customers', 'analytics'].includes(activeTab) && (
-             <div className="flex h-full items-center justify-center text-gray-500 flex-col">
-               <h2 className="text-2xl font-bold mb-2">Coming Soon</h2>
-               <p>This module is currently under development.</p>
-             </div>
+           {currentView === 'admin' ? (
+             <>
+               {activeTab === 'fleet' && <FleetInventoryView refreshTrigger={refreshTrigger} />}
+               {activeTab === 'dashboard' && <DashboardView />}
+               {activeTab === 'bookings' && <BookingsView />}
+               {['customers', 'analytics'].includes(activeTab) && (
+                 <div className="flex h-full items-center justify-center text-gray-500 flex-col">
+                   <h2 className="text-2xl font-bold mb-2">Coming Soon</h2>
+                   <p>This module is currently under development.</p>
+                 </div>
+               )}
+             </>
+           ) : (
+             <CustomerMarketplace user={user} onLogout={handleLogout} />
            )}
         </div>
       </main>
+
+      {/* GLOWING POPUP MODAL FORM */}
+      {isModalOpen && (
+        <AddVehicleModal 
+          onClose={() => setIsModalOpen(false)} 
+          onVehicleAdded={() => setRefreshTrigger(prev => prev + 1)} 
+        />
+      )}
     </div>
   );
 }
 
 // ---------------------------------------------------------
-// Sub-Views
+// Sub-Views & Components
 // ---------------------------------------------------------
 
-function FleetInventoryView() {
+function AddVehicleModal({ onClose, onVehicleAdded }) {
+  const [make, setMake] = useState('');
+  const [model, setModel] = useState('');
+  const [year, setYear] = useState('');
+  const [plateNumber, setPlateNumber] = useState('');
+  const [category, setCategory] = useState('Luxury');
+  const [pricePerDay, setPricePerDay] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const payload = {
+        make,
+        model,
+        year: Number(year),
+        plate_number: plateNumber,
+        category,
+        price_per_day: Number(pricePerDay),
+        status: 'Available'
+      };
+
+      await axios.post('http://localhost:5000/api/cars', payload);
+      onVehicleAdded();
+      onClose();
+    } catch (err) {
+      console.error(err);
+      alert(err.response?.data?.message || "Failed to add car to MongoDB.");
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 animate-fadeIn">
+      <div className="bg-[#151921] border border-[#1f2937] p-8 rounded-2xl w-full max-w-md shadow-[0_0_30px_rgba(0,0,0,0.5)]">
+        
+        <div className="flex justify-between items-center mb-6">
+          <h3 className="text-xl font-bold text-white">Add Premium Vehicle</h3>
+          <button 
+            onClick={onClose}
+            className="text-gray-400 hover:text-white text-xl"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="text-xs text-gray-400 font-bold tracking-wider uppercase block mb-1.5">Make / Brand</label>
+            <input type="text" value={make} onChange={(e) => setMake(e.target.value)} required placeholder="e.g. Porsche" className="w-full bg-[#0a0c10] text-white border border-[#2d3748] rounded-lg p-3 text-sm focus:outline-none focus:border-[#a5f3fc] transition-colors" />
+          </div>
+
+          <div>
+            <label className="text-xs text-gray-400 font-bold tracking-wider uppercase block mb-1.5">Model Line</label>
+            <input type="text" value={model} onChange={(e) => setModel(e.target.value)} required placeholder="e.g. 911 GT3" className="w-full bg-[#0a0c10] text-white border border-[#2d3748] rounded-lg p-3 text-sm focus:outline-none focus:border-[#a5f3fc] transition-colors" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs text-gray-400 font-bold tracking-wider uppercase block mb-1.5">Year</label>
+              <input type="number" value={year} onChange={(e) => setYear(e.target.value)} required placeholder="2026" className="w-full bg-[#0a0c10] text-white border border-[#2d3748] rounded-lg p-3 text-sm focus:outline-none focus:border-[#a5f3fc] transition-colors" />
+            </div>
+            <div>
+              <label className="text-xs text-gray-400 font-bold tracking-wider uppercase block mb-1.5">Price / Day ($)</label>
+              <input type="number" value={pricePerDay} onChange={(e) => setPricePerDay(e.target.value)} required placeholder="450" className="w-full bg-[#0a0c10] text-white border border-[#2d3748] rounded-lg p-3 text-sm focus:outline-none focus:border-[#a5f3fc] transition-colors" />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs text-gray-400 font-bold tracking-wider uppercase block mb-1.5">License Plate</label>
+            <input type="text" value={plateNumber} onChange={(e) => setPlateNumber(e.target.value)} required placeholder="PO-911-GT" className="w-full bg-[#0a0c10] text-white border border-[#2d3748] rounded-lg p-3 text-sm focus:outline-none focus:border-[#a5f3fc] transition-colors" />
+          </div>
+
+          <div>
+            <label className="text-xs text-gray-400 font-bold tracking-wider uppercase block mb-1.5">Classification</label>
+            <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full bg-[#0a0c10] text-white border border-[#2d3748] rounded-lg p-3 text-sm focus:outline-none focus:border-[#a5f3fc] transition-colors">
+              <option value="Luxury">Luxury</option>
+              <option value="SUV">SUV</option>
+              <option value="Sport">Sport</option>
+              <option value="Sedan">Sedan</option>
+            </select>
+          </div>
+
+          <button type="submit" className="w-full bg-[#a5f3fc] hover:bg-cyan-200 text-[#0f172a] font-bold py-3.5 rounded-lg shadow-[0_0_15px_rgba(34,211,238,0.2)] mt-4 transition-all uppercase tracking-wide text-sm">
+            Deploy to Active Fleet
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function FleetInventoryView({ refreshTrigger }) {
   const [cars, setCars] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -196,7 +368,7 @@ function FleetInventoryView() {
 
   useEffect(() => {
     fetchCars();
-  }, []);
+  }, [refreshTrigger]);
 
   return (
     <div className="fade-in max-w-7xl mx-auto">
@@ -278,18 +450,9 @@ function FleetInventoryView() {
                     </div>
                 </div>
 
-                <div className="mt-auto grid grid-cols-2 gap-3">
-                  {car.available ? (
-                      <button className="py-2.5 px-4 rounded-lg text-sm font-bold transition text-center bg-[#a5f3fc] text-[#0f172a] hover:bg-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.15)]">
-                        Book Now
-                      </button>
-                   ) : (
-                      <button className="py-2.5 px-4 rounded-lg text-sm font-bold transition text-center bg-[#1e293b] text-gray-500 cursor-not-allowed">
-                        Unavailable
-                      </button>
-                   )}
-                  <button className="py-2.5 px-4 rounded-lg text-sm font-bold transition border border-[#374151] hover:border-gray-400 hover:text-white text-gray-300 text-center">
-                    Details
+                <div className="mt-auto grid grid-cols-1 gap-3">
+                  <button className="py-2.5 px-4 rounded-lg text-sm font-bold transition border border-[#374151] hover:border-[#a5f3fc] hover:text-[#a5f3fc] text-gray-300 text-center shadow-[0_0_10px_rgba(34,211,238,0.05)] hover:shadow-[0_0_15px_rgba(34,211,238,0.2)]">
+                    View Details
                   </button>
                 </div>
               </div>

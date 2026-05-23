@@ -121,9 +121,13 @@ app.get('/api/cars', async (req, res) => {
       make: car.make,
       model: car.model,
       year: car.year,
-      type: car.category,                    // frontend uses 'type'
-      pricePerDay: car.price_per_day,        // frontend uses 'pricePerDay'
-      available: car.status === 'Available'  // frontend uses boolean 'available'
+      type: car.category,                    // admin uses 'type'
+      category: car.category,                // customer uses 'category'
+      pricePerDay: car.price_per_day,        // admin uses 'pricePerDay'
+      price_per_day: car.price_per_day,      // customer uses 'price_per_day'
+      available: car.status === 'Available', // admin uses boolean 'available'
+      status: car.status,                    // customer uses 'status'
+      plate_number: car.plate_number         // customer uses 'plate_number'
     }));
     
     res.json(formattedCars);
